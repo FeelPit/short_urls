@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Укорачиватель ссылок</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            font-weight: 300;
+        }
+        
+        .form-group {
+            margin-bottom: 25px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+        }
+        
+        input[type="url"] {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e1e5e9;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+        }
+        
+        input[type="url"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        button {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+        }
+        
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .result {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            border-left: 4px solid #28a745;
+            display: none;
+        }
+        
+        .result h3 {
+            color: #28a745;
+            margin-bottom: 15px;
+        }
+        
+        .short-url {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #dee2e6;
+            word-break: break-all;
+            font-family: monospace;
+            font-size: 14px;
+            margin-bottom: 15px;
+        }
+        
+        .copy-btn {
+            background: #28a745;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-right: 10px;
+        }
+        
+        .copy-btn:hover {
+            background: #218838;
+        }
+        
+        .stats-btn {
+            background: #17a2b8;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        
+        .stats-btn:hover {
+            background: #138496;
+        }
+        
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            border-left: 4px solid #dc3545;
+            display: none;
+        }
+        
+        .loading {
+            text-align: center;
+            color: #666;
+            font-style: italic;
+        }
+        
+        .stats {
+            margin-top: 20px;
+            padding: 15px;
+            background: #e9ecef;
+            border-radius: 8px;
+            display: none;
+        }
+        
+        .stats h4 {
+            color: #495057;
+            margin-bottom: 10px;
+        }
+        
+        .stats p {
+            margin: 5px 0;
+            color: #6c757d;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔗 Укорачиватель ссылок</h1>
+        
+        <form id="urlForm">
+            <div class="form-group">
+                <label for="url">Введите ссылку для укорачивания:</label>
+                <input type="url" id="url" name="url" placeholder="https://example.com/very-long-url" required>
+            </div>
+            <button type="submit" id="submitBtn">Укоротить ссылку</button>
+        </form>
+        
+        <div class="error" id="error"></div>
+        
+        <div class="result" id="result">
+            <h3>✅ Ссылка успешно укорочена!</h3>
+            <div class="short-url" id="shortUrl"></div>
+            <button class="copy-btn" onclick="copyToClipboard()">Копировать</button>
+            <button class="stats-btn" onclick="showStats()">Статистика</button>
+        </div>
+        
+        <div class="stats" id="stats">
+            <h4>📊 Статистика ссылки</h4>
+            <p><strong>Оригинальная ссылка:</strong> <span id="originalUrl"></span></p>
+            <p><strong>Количество переходов:</strong> <span id="clickCount"></span></p>
+            <p><strong>Создана:</strong> <span id="createdAt"></span></p>
+            <p><strong>Истекает:</strong> <span id="expiresAt"></span></p>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('urlForm');
+        const submitBtn = document.getElementById('submitBtn');
+        const result = document.getElementById('result');
+        const error = document.getElementById('error');
+        const shortUrl = document.getElementById('shortUrl');
+        const stats = document.getElementById('stats');
+        
+        let currentShortCode = '';
+        
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const url = document.getElementById('url').value;
+            
+            // Показываем загрузку
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Обработка...';
+            error.style.display = 'none';
+            result.style.display = 'none';
+            stats.style.display = 'none';
+            
+            try {
+                const response = await fetch('/shorten', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ url: url })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    shortUrl.textContent = data.short_url;
+                    currentShortCode = data.short_url.split('/').pop();
+                    result.style.display = 'block';
+                } else {
+                    error.textContent = data.error;
+                    error.style.display = 'block';
+                }
+            } catch (err) {
+                error.textContent = 'Ошибка при отправке запроса';
+                error.style.display = 'block';
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Укоротить ссылку';
+            }
+        });
+        
+        function copyToClipboard() {
+            navigator.clipboard.writeText(shortUrl.textContent).then(() => {
+                const copyBtn = document.querySelector('.copy-btn');
+                const originalText = copyBtn.textContent;
+                copyBtn.textContent = 'Скопировано!';
+                setTimeout(() => {
+                    copyBtn.textContent = originalText;
+                }, 2000);
+            });
+        }
+        
+        async function showStats() {
+            if (!currentShortCode) return;
+            
+            try {
+                const response = await fetch(`/stats/${currentShortCode}`);
+                const data = await response.json();
+                
+                if (response.ok) {
+                    document.getElementById('originalUrl').textContent = data.original_url;
+                    document.getElementById('clickCount').textContent = data.click_count;
+                    document.getElementById('createdAt').textContent = new Date(data.created_at).toLocaleString('ru-RU');
+                    document.getElementById('expiresAt').textContent = new Date(data.expires_at).toLocaleString('ru-RU');
+                    stats.style.display = 'block';
+                } else {
+                    alert('Ошибка при получении статистики');
+                }
+            } catch (err) {
+                alert('Ошибка при получении статистики');
+            }
+        }
+    </script>
+</body>
+</html>
